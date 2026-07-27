@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Few&Far — a diagnostic panel, run on ourselves</title>
+<style>
+  :root{
+    --bg: #F7F8F6;
+    --panel: #FFFFFF;
+    --line: #E4E7E2;
+    --ink: #17221E;
+    --muted: #66746C;
+    --teal: #17544C;
+    --teal-soft: #E3EEEA;
+    --flag: #C1592E;
+    --flag-soft: #F7E9E1;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding:56px 24px 90px;
+  }
+  .wrap{max-width:820px;margin:0 auto;}
+
+  .eyebrow{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11.5px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--teal);
+    margin-bottom:20px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:7px;height:7px;border-radius:50%;
+    background:var(--teal);
+  }
+
+  h1{
+    font-family:Georgia,'Times New Roman',ui-serif,serif;
+    font-weight:400;
+    font-size:clamp(30px,4.6vw,42px);
+    line-height:1.18;
+    letter-spacing:-0.01em;
+    margin:0 0 16px;
+    color:var(--ink);
+  }
+  h1 em{ font-style:italic; color:var(--teal); }
+
+  p.lede{
+    font-size:16px;
+    line-height:1.65;
+    color:var(--muted);
+    max-width:58ch;
+    margin:0 0 12px;
+  }
+  p.lede.small{
+    font-size:13.5px;
+    color:#8A968E;
+    margin:0 0 40px;
+  }
+
+  .report{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:0;
+    margin-bottom:20px;
+    overflow:hidden;
+  }
+  .report-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:18px 22px;
+    border-bottom:1px solid var(--line);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .report-head b{ color:var(--ink); font-weight:600; }
+
+  .marker{
+    display:grid;
+    grid-template-columns:1fr auto;
+    align-items:center;
+    gap:14px;
+    padding:18px 22px;
+    border-bottom:1px solid var(--line);
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .marker:last-child{ border-bottom:none; }
+  .marker:hover{ background:#FAFBF9; }
+
+  .marker-name{
+    font-size:15px;
+    font-weight:600;
+    color:var(--ink);
+    margin-bottom:4px;
+  }
+  .marker-sub{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;
+    letter-spacing:0.04em;
+    color:#9AA69E;
+  }
+
+  .badge{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    padding:6px 12px;
+    border-radius:20px;
+    background:var(--teal-soft);
+    color:var(--teal);
+    white-space:nowrap;
+    transition:background .15s ease, color .15s ease;
+  }
+  .marker.flagged .badge{
+    background:var(--flag-soft);
+    color:var(--flag);
+  }
+  .marker.unread .badge{
+    background:#F0F1EE;
+    color:#9AA69E;
+  }
+
+  .reading{
+    grid-column:1 / -1;
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .28s ease, padding .28s ease, opacity .2s ease;
+    opacity:0;
+    font-size:14.5px;
+    line-height:1.6;
+    color:var(--ink);
+  }
+  .reading.open{
+    max-height:160px;
+    padding-top:12px;
+    opacity:1;
+  }
+  .reading .range{
+    display:inline-block;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;
+    color:var(--muted);
+    margin-top:8px;
+  }
+  .reading a{ color:var(--teal); }
+
+  .quote{
+    font-family:Georgia,'Times New Roman',ui-serif,serif;
+    font-style:italic;
+    font-size:16px;
+    line-height:1.6;
+    color:var(--teal);
+    border-left:2px solid var(--teal);
+    padding:18px 22px;
+    margin:0 0 40px;
+  }
+  .quote span{
+    display:block;
+    margin-top:10px;
+    font-style:normal;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+
+  .hud{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11.5px;
+    letter-spacing:0.04em;
+    color:var(--muted);
+    margin-bottom:56px;
+  }
+  .hud b{ color:var(--teal); }
+
+  .close{
+    font-size:13.5px;
+    color:var(--muted);
+    line-height:1.7;
+    max-width:56ch;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Few&amp;Far — self-administered panel</div>
+  <h1>We put ourselves through the same test<br><em>you put a body through.</em></h1>
+  <p class="lede">Baseline testing, but for a recruiter. Six markers, each pulled from something that actually happened. Click one to see the reading.</p>
+  <p class="lede small">Not personalised to you yet, that's what the call is for.</p>
+
+  <div class="quote">
+    "Measuring 100 markers only adds value if they're the right ones. Otherwise it creates more guesswork and less clarity."
+    <span>Same logic applies to hiring signals</span>
+  </div>
+
+  <div class="report" id="report">
+    <div class="report-head">
+      <span>Panel · Few&amp;Far track record</span>
+      <span>Markers read: <b id="count">0</b> / 6</span>
+    </div>
+  </div>
+
+  <div class="hud" id="footNote"></div>
+
+  <div class="close">Reply on LinkedIn if you'd like the full history behind any of these markers, or want to talk through what a plan for your team would look like.</div>
+
+</div>
+
+<script>
+  const markers = [
+    {
+      name: "Founder Recommendation Index",
+      sub: "Glyphic",
+      status: "elevated",
+      reading: "Unprompted, a founder posted publicly recommending Few&Far to anyone hiring.",
+      link: "https://www.linkedin.com/posts/dneves_if-you-are-hiring-i-cant-recommend-few-share-7437605762023063555-J-jk",
+      range: "Reference range: rarely observed unprompted"
+    },
+    {
+      name: "Founding Team Formation",
+      sub: "Tekton Dynamics · YC 25",
+      status: "elevated",
+      reading: "Full founding team built from the ground up for this YC 25 company.",
+      range: "Reference range: complete"
+    },
+    {
+      name: "Placement Retention",
+      sub: "Material Difference",
+      status: "elevated",
+      reading: "A placement here was flagged, unprompted, as a strong hire — passed founder to founder.",
+      range: "Reference range: unprompted signal"
+    },
+    {
+      name: "Engineering Throughput",
+      sub: "causalens",
+      status: "elevated",
+      reading: "Three engineers placed this year alone, all still in seat.",
+      range: "Reference range: 3 / 3 retained"
+    },
+    {
+      name: "Leadership Support",
+      sub: "Portia AI",
+      status: "elevated",
+      reading: "Founding engineering team placed in full, three engineers, working under CEO Emma Burrows.",
+      range: "Reference range: full team delivered"
+    },
+    {
+      name: "Public Sentiment",
+      sub: "Google reviews",
+      status: "elevated",
+      reading: "Rated 5 stars.",
+      link: "https://www.google.com/search?q=few%26far+recruitment#lrd=0x487604cd9f70496b:0x26167ab33d074c75,1,,,,",
+      range: "Reference range: 5.0 / 5.0"
+    }
+  ];
+
+  const report = document.getElementById('report');
+  const counter = document.getElementById('count');
+  const foot = document.getElementById('footNote');
+  let readSet = new Set();
+
+  markers.forEach((m, i) => {
+    const row = document.createElement('div');
+    row.className = 'marker unread';
+
+    const label = document.createElement('div');
+    label.innerHTML = `<div class="marker-name">${m.name}</div><div class="marker-sub">${m.sub}</div>`;
+
+    const badge = document.createElement('div');
+    badge.className = 'badge';
+    badge.textContent = 'Tap to read';
+
+    const reading = document.createElement('div');
+    reading.className = 'reading';
+    const linkHtml = m.link ? ` <a href="${m.link}" target="_blank" rel="noopener">See source →</a>` : '';
+    reading.innerHTML = `${m.reading}${linkHtml}<div class="range">${m.range}</div>`;
+
+    row.appendChild(label);
+    row.appendChild(badge);
+    row.appendChild(reading);
+
+    row.addEventListener('click', () => {
+      const isOpen = reading.classList.contains('open');
+      document.querySelectorAll('.reading.open').forEach(r => r.classList.remove('open'));
+      if (!isOpen) {
+        reading.classList.add('open');
+        if (!readSet.has(i)) {
+          readSet.add(i);
+          counter.textContent = readSet.size;
+        }
+        row.classList.remove('unread');
+        row.classList.add('flagged');
+        badge.textContent = 'Elevated';
+        if (readSet.size === markers.length) {
+          foot.innerHTML = 'Panel complete. <b>Six for six, elevated.</b>';
+        }
+      }
+    });
+
+    report.appendChild(row);
+  });
+</script>
+</body>
+</html>
